@@ -745,7 +745,7 @@ export class Game implements GameUIHost {
         if (vehicle.hornTimer > 0.5) this.audio.horn();
       } else {
         this.player.inVehicle = false;
-        if (canControl && this.input.pointerLocked) {
+        if (canControl && this.input.pointerLook) {
           const look = this.input.look();
           this.player.applyLook(look.x, look.y, this.settings.data.gameplay.mouseSensitivity, this.settings.data.gameplay.invertY);
         }
@@ -914,7 +914,7 @@ export class Game implements GameUIHost {
       this.audio.horn();
     }
     // Vehicle free-look with the mouse.
-    if (this.currentVehicleRef && this.input.pointerLocked) {
+    if (this.currentVehicleRef && this.input.pointerLook) {
       const look = this.input.look();
       this.selectedVehicleLook = clamp(this.selectedVehicleLook - look.x * 0.0022, -2.4, 2.4);
     }

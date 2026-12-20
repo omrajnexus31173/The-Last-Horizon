@@ -36,6 +36,8 @@ export class Input {
   wheelDelta = 0;
   pointerLocked = false;
   usingGamepad = false;
+  /** True while a mouse button is held on the canvas (pointer-lock fallback). */
+  dragging = false;
 
   /** Set while a text field or rebinding UI owns the keyboard. */
   textCapture = false;
@@ -76,6 +78,7 @@ export class Input {
 
   private onBlur = (): void => {
     this.keysDown.clear();
+    this.dragging = false;
     this.mouseDelta = { x: 0, y: 0 };
   };
 
@@ -84,17 +87,26 @@ export class Input {
   };
 
   private onMouseMove = (e: MouseEvent): void => {
-    if (!this.pointerLocked) return;
+    // Pointer lock is the primary path; drag-look keeps the game usable when
+    // an embedding iframe refuses pointer lock.
+    if (!this.pointerLocked && !this.dragging) return;
     this.mouseDelta.x += e.movementX;
     this.mouseDelta.y += e.movementY;
   };
 
+  /** Look input is available either through pointer lock or a held drag. */
+  get pointerLook(): boolean {
+    return this.pointerLocked || this.dragging;
+  }
+
   private onMouseDown = (e: MouseEvent): void => {
+    this.dragging = true;
     if (e.button === 2) this.pressedThisFrame.add('Mouse2');
     if (e.button === 0) this.pressedThisFrame.add('Mouse0');
   };
 
   private onMouseUp = (e: MouseEvent): void => {
+    this.dragging = false;
     if (e.button === 2) this.releasedThisFrame.add('Mouse2');
   };
 
