@@ -36,7 +36,7 @@ import { CHARACTERS, CHARACTERS_BY_ID } from '../data/characters';
 import { DIALOGUES } from '../data/dialogues';
 import { MISSIONS } from '../data/missions';
 import { InteractionSystem } from '../systems/Interaction';
-import { DialogueSystem, type DialogueNode } from '../systems/Dialogue';
+import { DialogueSystem, type DialogueContext, type DialogueNode } from '../systems/Dialogue';
 import { MissionManager, type Effect } from '../systems/Missions';
 import { WorldMemory } from '../systems/WorldMemory';
 import { Economy } from '../systems/Economy';
@@ -361,15 +361,7 @@ export class Game implements GameUIHost {
   }
 
   private setupDialogue(): void {
-    this.dialogue = new DialogueSystem(DIALOGUES, {
-      hasFlag: (flag) => this.memory.flag(flag) === true,
-      missionComplete: (id) => this.missions.isCompleted(id),
-      missionStarted: (id) => this.missions.state.started.includes(id),
-      relation: (id) => this.memory.relation(id),
-      chapter: this.chapter,
-      usedOnce: (key) => this.memory.flag(`once:${key}`) === true,
-      markOnce: (key) => this.memory.setFlag(`once:${key}`, true),
-    });
+    this.dialogue = new DialogueSystem(DIALOGUES, this.dialogueContext());
     this.dialogue.callbacks = {
       onShow: (state, node) => this.renderDialogue(state, node),
       onEffect: (effects, source) => this.applyEffects(effects, source),
@@ -742,7 +734,6 @@ export class Game implements GameUIHost {
         const lookDecay = Math.abs(vehicle.speed) > 3 ? 2.2 : 0.6;
         this.selectedVehicleLook = this.decayAngle(this.selectedVehicleLook, lookDecay, dt);
         this.rig.updateVehicle(dt, vehicle, collision, this.selectedVehicleLook);
-        if (vehicle.hornTimer > 0.5) this.audio.horn();
       } else {
         this.player.inVehicle = false;
         if (canControl && this.input.pointerLook) {
@@ -1151,6 +1142,9 @@ export class Game implements GameUIHost {
     this.player.position.set(out.x, vehicle.position.y + 0.2, out.z);
     this.player.position.y = this.world.collision.groundHeight(out.x, out.z, this.player.position.y + 0.6, 0.7);
     this.player.velocity.set(0, 0, 0);
+    // Face the direction the car was pointing when you step out.
+    this.player.yaw = vehicle.heading + Math.PI;
+    this.player.pitch = -0.05;
     this.player.model.setVisible(this.player.cameraMode === 'third');
     this.audio.door();
     this.notify(`${vehicle.spec.name} parked`, 'info', 2);
@@ -1190,6 +1184,7 @@ export class Game implements GameUIHost {
   private openDialogue(npcId: string): void {
     if (this.mode !== 'playing' || this.dialogue.isOpen()) return;
     this.interaction.update(this.player.position.x, this.player.position.y, this.player.position.z, this.player.yaw, this.world.collision);
+    this.dialogue.setContext(this.dialogueContext());
     if (!this.dialogue.open(npcId)) return;
     this.input.exitPointerLock();
     this.player.velocity.set(0, 0, 0);
@@ -1201,7 +1196,10 @@ export class Game implements GameUIHost {
     }
     this.missions.notify('talk', npcId);
     this.ui.hud.setPrompt(null);
-    this.dialogue.setContext({
+  }
+
+  private dialogueContext(): DialogueContext {
+    return {
       hasFlag: (flag) => this.memory.flag(flag) === true,
       missionComplete: (id) => this.missions.isCompleted(id),
       missionStarted: (id) => this.missions.state.started.includes(id),
@@ -1209,7 +1207,7 @@ export class Game implements GameUIHost {
       chapter: this.chapter,
       usedOnce: (key) => this.memory.flag(`once:${key}`) === true,
       markOnce: (key) => this.memory.setFlag(`once:${key}`, true),
-    });
+    };
   }
 
   private renderDialogue(state: import('../systems/Dialogue').DialogueRuntimeState, node: DialogueNode): void {
@@ -1713,15 +1711,7 @@ export class Game implements GameUIHost {
   }
 
   openTerminal(): void {
-    this.dialogue.setContext({
-      hasFlag: (flag) => this.memory.flag(flag) === true,
-      missionComplete: (id) => this.missions.isCompleted(id),
-      missionStarted: (id) => this.missions.state.started.includes(id),
-      relation: (id) => this.memory.relation(id),
-      chapter: this.chapter,
-      usedOnce: (key) => this.memory.flag(`once:${key}`) === true,
-      markOnce: (key) => this.memory.setFlag(`once:${key}`, true),
-    });
+    this.dialogue.setContext(this.dialogueContext());
     this.dialogue.open('terminal');
     this.input.exitPointerLock();
     this.missions.notify('talk', 'terminal');
@@ -1756,6 +1746,10 @@ export class Game implements GameUIHost {
   recoverVehicle(id: string): void {
     const vehicle = this.fleet.find((v) => v.instanceId === id);
     if (!vehicle) return;
+    if (vehicle === this.currentVehicleRef) {
+      this.notify('Exit the vehicle before requesting recovery.', 'warn');
+      return;
+    }
     vehicle.respawn();
     this.notify(`${vehicle.spec.name} recovered to Cross Motors`, 'success');
   }

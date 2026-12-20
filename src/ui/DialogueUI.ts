@@ -21,6 +21,23 @@ export class DialogueUI {
   private readonly hintEl = document.getElementById('dialogue-hint')!;
   private readonly progressEl = document.getElementById('dialogue-progress')!;
   private onChoose: ((index: number) => void) | null = null;
+  private optionCount = 0;
+
+  constructor() {
+    // Number keys pick a dialogue option while the panel is open.
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (this.root.classList.contains('hidden') || this.optionCount === 0) return;
+        const n = Number(event.key);
+        if (!Number.isInteger(n) || n < 1 || n > this.optionCount) return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.onChoose?.(n - 1);
+      },
+      true,
+    );
+  }
 
   get isOpen(): boolean {
     return !this.root.classList.contains('hidden');
@@ -35,6 +52,7 @@ export class DialogueUI {
     this.hintEl.textContent = view.hint;
     this.progressEl.textContent = view.progress;
     this.optionsEl.innerHTML = '';
+    this.optionCount = view.options.length;
     for (const option of view.options) {
       const btn = document.createElement('button');
       btn.className = 'dialogue-option';
@@ -47,6 +65,7 @@ export class DialogueUI {
   hide(): void {
     this.root.classList.add('hidden');
     this.onChoose = null;
+    this.optionCount = 0;
   }
 }
 
