@@ -21,6 +21,9 @@ function bootstrap(): void {
   reload?.addEventListener('click', () => window.location.reload());
 
   const game = new Game(canvas);
+  if (import.meta.env.DEV) {
+    (window as unknown as { __eclipseGame?: Game }).__eclipseGame = game;
+  }
   void game.boot().catch((err: unknown) => {
     console.error('[ECLIPSE] boot failed', err);
     showFatal(

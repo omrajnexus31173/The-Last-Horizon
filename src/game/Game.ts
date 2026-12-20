@@ -1327,6 +1327,7 @@ export class Game implements GameUIHost {
     this.mode = 'playing';
     this.ui.showGame();
     this.ui.closeMap();
+    this.input.suspendLook(0.6);
     this.input.requestPointerLock();
     this.audio.uiClick();
     this.lastFrame = performance.now();
@@ -1393,6 +1394,7 @@ export class Game implements GameUIHost {
     this.ui.showGame();
     this.audio.setMusicState('explore');
     this.audio.setIndoors(false);
+    this.input.suspendLook(1.2);
     this.input.requestPointerLock();
     this.missions.start('five-years-missing');
     this.notify('Aurelia, 2047. Harborline District.', 'objective', 5);
@@ -1463,6 +1465,7 @@ export class Game implements GameUIHost {
     this.ui.showGame();
     this.ui.closeMap();
     this.audio.setMusicState('explore');
+    this.input.suspendLook(1.2);
     this.input.requestPointerLock();
     this.lastFrame = performance.now();
     this.autosaveTimer = 180;

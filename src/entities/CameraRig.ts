@@ -134,6 +134,9 @@ export class CameraRig {
     }
 
     this.camera.position.set(cx, cy, cz);
+    // A steep look-up angle can push the orbit camera through the street;
+    // keep it above the pavement so the view never ends up underground.
+    this.camera.position.y = Math.max(this.camera.position.y, player.position.y + 0.45);
     this.camera.rotation.set(pitch, yaw, Math.sin(this.bobTime) * 0.004 * (1 - this.blend));
 
     // Keep the player model visible only in third person.

@@ -38,6 +38,16 @@ export class Input {
   usingGamepad = false;
   /** True while a mouse button is held on the canvas (pointer-lock fallback). */
   dragging = false;
+  /**
+   * Browsers can emit a single huge `mousemove` on the frame pointer lock
+   * engages. Ignoring input briefly keeps the view from snapping to the sky
+   * the instant the player clicks "New Game".
+   */
+  private lookGraceUntil = 0;
+  /** Window in which the browser's pointer-capture re-centring spike is ignored. */
+  private lockSpikeUntil = 0;
+  /** Absolute time (ms) until which all look input is dropped. */
+  private lookSuspendedUntil = 0;
 
   /** Set while a text field or rebinding UI owns the keyboard. */
   textCapture = false;
@@ -83,15 +93,33 @@ export class Input {
   };
 
   private onPointerLockChange = (): void => {
+    const wasLocked = this.pointerLocked;
     this.pointerLocked = document.pointerLockElement === this.target;
+    if (this.pointerLocked && !wasLocked) {
+      // Discard the position delta the browser reports when the cursor is
+      // captured; otherwise the camera jumps by the distance from wherever
+      // the pointer happened to be to the centre of the canvas.
+      this.lookGraceUntil = performance.now() + 180;
+      // Chromium reports the cursor's move to the canvas centre as a single
+      // large delta up to a second after capture; keep ignoring spikes that
+      // size so a click never swings the camera at the sky.
+      this.lockSpikeUntil = performance.now() + 1500;
+      this.mouseDelta.x = 0;
+      this.mouseDelta.y = 0;
+    }
   };
 
   private onMouseMove = (e: MouseEvent): void => {
     // Pointer lock is the primary path; drag-look keeps the game usable when
     // an embedding iframe refuses pointer lock.
     if (!this.pointerLocked && !this.dragging) return;
-    this.mouseDelta.x += e.movementX;
-    this.mouseDelta.y += e.movementY;
+    if (performance.now() < this.lookSuspendedUntil) return;
+    if (this.pointerLocked && performance.now() < this.lookGraceUntil) return;
+    if (this.pointerLocked && performance.now() < this.lockSpikeUntil && (Math.abs(e.movementX) > 120 || Math.abs(e.movementY) > 120)) return;
+    // Clamp per-event deltas: some drivers report thousands of pixels for a
+    // single move, which would whip the camera around.
+    this.mouseDelta.x += Math.max(-220, Math.min(220, e.movementX));
+    this.mouseDelta.y += Math.max(-220, Math.min(220, e.movementY));
   };
 
   /** Look input is available either through pointer lock or a held drag. */
@@ -114,6 +142,16 @@ export class Input {
     if (this.pointerLocked) e.preventDefault();
     this.wheelDelta += e.deltaY;
   };
+
+  /**
+   * Drop mouse-look for a moment (used when play starts) so the cursor
+   * recentre that follows pointer capture cannot spin the camera.
+   */
+  suspendLook(seconds: number): void {
+    this.lookSuspendedUntil = performance.now() + seconds * 1000;
+    this.mouseDelta.x = 0;
+    this.mouseDelta.y = 0;
+  }
 
   requestPointerLock(): void {
     if (this.pointerLocked) return;

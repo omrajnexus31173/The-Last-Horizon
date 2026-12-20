@@ -5,12 +5,15 @@
  * swim, vehicle sit) and reads well from both camera modes.
  */
 import {
+  CanvasTexture,
   CapsuleGeometry,
   Color,
   CylinderGeometry,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
+  PlaneGeometry,
   SphereGeometry,
   BoxGeometry,
 } from 'three';
@@ -62,6 +65,23 @@ interface Limb {
   mesh: Mesh;
 }
 
+/** Radial falloff used by the contact shadow under the character. */
+function contactShadowTexture(): CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, 'rgba(0, 0, 0, 1)');
+  gradient.addColorStop(0.55, 'rgba(0, 0, 0, 0.65)');
+  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export class PlayerModel {
   readonly root = new Group();
   private readonly jacketMat: MeshStandardMaterial;
@@ -96,7 +116,7 @@ export class PlayerModel {
     this.hips.position.y = 0.92;
     this.root.add(this.hips);
 
-    const torsoGeo = new CapsuleGeometry(0.17, 0.34, 4, 10);
+    const torsoGeo = new CapsuleGeometry(0.17, 0.18, 4, 10);
     torsoGeo.scale(1.28, 1, 0.78);
     this.torso = new Mesh(torsoGeo, this.jacketMat);
     this.torso.position.y = 0.26;
@@ -127,13 +147,13 @@ export class PlayerModel {
     nose.position.set(0, -0.01, 0.104);
     this.head.add(nose);
 
-    // Arms.
-    this.leftArm = this.makeLimb(shoulders, -0.245, 0.36, 0.075, this.jacketMat);
-    this.rightArm = this.makeLimb(shoulders, 0.245, 0.36, 0.075, this.jacketMat);
+    // Arms: hinged at the shoulder line, just below the collar.
+    this.leftArm = this.makeLimb(shoulders, -0.235, 0.11, 0.072, this.jacketMat, 0.6);
+    this.rightArm = this.makeLimb(shoulders, 0.235, 0.11, 0.072, this.jacketMat, 0.6);
     // Hands.
     for (const arm of [this.leftArm, this.rightArm]) {
-      const hand = new Mesh(new SphereGeometry(0.058, 10, 8), this.skinMat);
-      hand.position.y = -0.33;
+      const hand = new Mesh(new SphereGeometry(0.056, 10, 8), this.skinMat);
+      hand.position.y = -0.31;
       arm.pivot.add(hand);
     }
 
@@ -147,15 +167,30 @@ export class PlayerModel {
       leg.pivot.add(shoe);
     }
 
-    // A shirt collar breaks up the jacket silhouette.
-    const collar = new Mesh(new CylinderGeometry(0.13, 0.15, 0.12, 10), this.shirtMat);
-    collar.position.y = 0.5;
+    // A shirt collar breaks up the jacket silhouette. It sits on the neck
+    // line (just above the torso top), not floating above the shoulders.
+    const collar = new Mesh(new CylinderGeometry(0.1, 0.135, 0.09, 10), this.shirtMat);
+    collar.position.y = 0.09;
     collar.scale.z = 0.8;
     shoulders.add(collar);
 
+    // A soft contact patch keeps the character visually planted on the
+    // pavement; it is cheap and survives renderers with limited shadow support.
+    const blob = new Mesh(new PlaneGeometry(1.5, 1.5), new MeshBasicMaterial({
+      map: contactShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.42,
+    }));
+    blob.name = 'contactShadow';
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.035;
+    blob.renderOrder = 1;
+    this.root.add(blob);
+
     this.root.traverse((o) => {
       const m = o as Mesh;
-      if (m.isMesh) {
+      if (m.isMesh && m !== blob) {
         m.castShadow = true;
         m.receiveShadow = false;
       }
