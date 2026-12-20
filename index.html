@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0d1012" />
+    <meta
+      name="description"
+      content="ECLIPSE: THE LAST HORIZON — a playable open-world action-adventure browser prototype set in Aurelia, 2047."
+    />
+    <title>ECLIPSE: THE LAST HORIZON</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Game viewport"></canvas>
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="damage-flash" aria-hidden="true"></div>
+
+      <!-- ============================ HUD ============================ -->
+      <div id="hud" class="hidden" aria-live="polite">
+        <div class="hud-vitals">
+          <div class="vitals-name">ALEX CARTER</div>
+          <div class="bar bar-health"><span id="bar-health"></span></div>
+          <div class="bar bar-stamina"><span id="bar-stamina"></span></div>
+          <div class="vitals-status">
+            <span id="status-stance">STANDING</span>
+            <span id="status-weather">CLEAR</span>
+            <span id="status-district">HARBORLINE</span>
+          </div>
+        </div>
+
+        <div class="hud-compass">
+          <canvas id="compass-canvas" width="360" height="42"></canvas>
+          <div id="compass-heading">N</div>
+        </div>
+
+        <div class="hud-meta">
+          <div class="meta-row"><span id="clock">08:24</span><span id="weather">CLEAR</span></div>
+          <div class="meta-row meta-money" id="money">A$1,850</div>
+          <div class="meta-row meta-sub" id="objective-count">DAY 1 · PROLOGUE</div>
+        </div>
+
+        <div class="hud-objective" id="objective-card">
+          <div class="objective-kicker" id="objective-kicker">PROLOGUE</div>
+          <div class="objective-title" id="objective-title">Walk to the workshop forecourt</div>
+          <div class="objective-hint" id="objective-hint">WASD to move · Shift to sprint · V to switch camera</div>
+          <div class="objective-extra" id="objective-extra"></div>
+        </div>
+
+        <div class="hud-minimap">
+          <canvas id="minimap-canvas" width="360" height="360"></canvas>
+          <div class="minimap-ring"></div>
+          <div class="minimap-label" id="minimap-label">HARBORLINE · NOVA CITY</div>
+        </div>
+
+        <div class="hud-prompt hidden" id="hud-prompt">
+          <span class="key" id="prompt-key">E</span>
+          <span id="prompt-label">Talk</span>
+        </div>
+
+        <div class="hud-vehicle hidden" id="hud-vehicle">
+          <div class="speedo">
+            <span class="speedo-value" id="speed-value">0</span>
+            <span class="speedo-unit">KM/H</span>
+          </div>
+          <div class="vehicle-lines">
+            <div class="vehicle-name" id="vehicle-name">Kestrel GT</div>
+            <div class="vehicle-bar"><span id="vehicle-condition"></span></div>
+            <div class="vehicle-sub" id="vehicle-sub">CONDITION 100%</div>
+          </div>
+        </div>
+
+        <div class="hud-keys" id="hud-keys">
+          <span><b>WASD</b> move</span><span><b>Shift</b> sprint</span><span><b>E</b> interact</span>
+          <span><b>F</b> vehicle</span><span><b>V</b> camera</span><span><b>M</b> map</span><span><b>Esc</b> pause</span>
+        </div>
+
+        <div class="hud-notifications" id="hud-notifications"></div>
+        <div class="hud-subtitle hidden" id="hud-subtitle"></div>
+        <div class="hud-wanted hidden" id="hud-wanted">DISTRICT HEAT <span id="heat-value">0</span></div>
+        <div class="hud-fps hidden" id="hud-fps">60 FPS</div>
+      </div>
+
+      <!-- ======================= SCREENS ======================= -->
+      <div id="screens">
+        <section id="screen-menu" class="screen menu-screen hidden">
+          <div class="menu-frame">
+            <div class="brand">
+              <div class="brand-mark" aria-hidden="true">
+                <span class="brand-eclipse"></span>
+              </div>
+              <h1 class="brand-title">ECLIPSE</h1>
+              <div class="brand-sub">THE LAST HORIZON</div>
+              <p class="brand-tag">Every choice leaves a mark. Every secret has a price.</p>
+            </div>
+            <nav class="menu-list" id="menu-list" aria-label="Main menu">
+              <button class="menu-item" data-action="continue"><span>Continue</span><em id="continue-detail">No save found</em></button>
+              <button class="menu-item" data-action="new-game"><span>New Game</span><em>Prologue · Five Years Missing</em></button>
+              <button class="menu-item" data-action="multiplayer"><span>Multiplayer</span><em>Not operational in this build</em></button>
+              <button class="menu-item" data-action="settings"><span>Settings</span><em>Video · Audio · Controls</em></button>
+              <button class="menu-item" data-action="extras"><span>Extras</span><em>Codex · Credits · Build notes</em></button>
+              <button class="menu-item" data-action="exit"><span>Exit Game</span><em>Close the browser build</em></button>
+            </nav>
+            <footer class="menu-footer">
+              <span>Browser Edition · Milestone 2 build</span>
+              <span id="menu-status">SYSTEM READY</span>
+              <span>Nova City — Harborline District</span>
+            </footer>
+          </div>
+          <aside class="menu-aside">
+            <div class="aside-card">
+              <div class="aside-kicker">AURELIA · 2047</div>
+              <p>
+                Five years ago, the lights went out across an entire country. The power came back with an owner.
+                You came back with a name nobody remembers.
+              </p>
+              <div class="aside-line"></div>
+              <div class="aside-small">Playable district: Harborline, Nova City</div>
+              <div class="aside-small">Save slot: local, versioned, offline-first</div>
+            </div>
+            <div class="aside-note" id="menu-note"></div>
+          </aside>
+        </section>
+
+        <section id="screen-multiplayer" class="screen panel-screen hidden">
+          <div class="panel-shell wide">
+            <header class="panel-head">
+              <div>
+                <div class="panel-kicker">ONLINE ARCHITECTURE</div>
+                <h2>Multiplayer</h2>
+              </div>
+              <button class="btn ghost back-button" data-back="menu">Back</button>
+            </header>
+            <div id="multiplayer-body" class="panel-body"></div>
+          </div>
+        </section>
+
+        <section id="screen-extras" class="screen panel-screen hidden">
+          <div class="panel-shell wide">
+            <header class="panel-head">
+              <div>
+                <div class="panel-kicker">ARCHIVE</div>
+                <h2>Extras</h2>
+              </div>
+              <button class="btn ghost back-button" data-back="menu">Back</button>
+            </header>
+            <div class="tab-row" id="extras-tabs">
+              <button class="tab active" data-tab="codex">Codex</button>
+              <button class="tab" data-tab="controls">Controls</button>
+              <button class="tab" data-tab="build">Build Notes</button>
+              <button class="tab" data-tab="credits">Credits</button>
+            </div>
+            <div id="extras-body" class="panel-body scroll"></div>
+          </div>
+        </section>
+
+        <section id="screen-pause" class="screen pause-screen hidden">
+          <div class="pause-shell">
+            <header class="pause-head">
+              <div>
+                <div class="panel-kicker" id="pause-kicker">PAUSED</div>
+                <h2 id="pause-title">Pause</h2>
+              </div>
+              <div class="pause-actions">
+                <button class="btn ghost" id="pause-resume">Resume</button>
+                <button class="btn ghost" id="pause-mainmenu">Main Menu</button>
+              </div>
+            </header>
+            <div class="pause-grid">
+              <nav class="pause-nav" id="pause-nav">
+                <button class="pause-tab active" data-tab="map">Map</button>
+                <button class="pause-tab" data-tab="missions">Missions</button>
+                <button class="pause-tab" data-tab="inventory">Inventory</button>
+                <button class="pause-tab" data-tab="character">Character</button>
+                <button class="pause-tab" data-tab="contacts">Contacts</button>
+                <button class="pause-tab" data-tab="properties">Properties</button>
+                <button class="pause-tab" data-tab="vehicles">Vehicles</button>
+                <button class="pause-tab" data-tab="memory">World Memory</button>
+                <button class="pause-tab" data-tab="settings">Settings</button>
+                <button class="pause-tab" data-tab="save">Save / Load</button>
+              </nav>
+              <div class="pause-content scroll" id="pause-content"></div>
+            </div>
+            <footer class="pause-footer">
+              <span id="pause-stats"></span>
+              <span>Esc to close</span>
+            </footer>
+          </div>
+        </section>
+
+        <section id="screen-settings" class="screen pause-screen hidden">
+          <div class="pause-shell">
+            <header class="pause-head">
+              <div>
+                <div class="panel-kicker">CONFIGURATION</div>
+                <h2>Settings</h2>
+              </div>
+              <button class="btn ghost" id="settings-close">Done</button>
+            </header>
+            <div class="pause-content scroll" id="settings-body"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===================== MAP OVERLAY ===================== -->
+      <div id="map-overlay" class="overlay hidden">
+        <div class="map-shell">
+          <header class="map-head">
+            <div>
+              <div class="panel-kicker">AURELIA · WORLD MAP</div>
+              <h2>Harborline District</h2>
+            </div>
+            <div class="map-controls">
+              <button class="btn ghost" id="map-zoom-out">−</button>
+              <button class="btn ghost" id="map-zoom-in">+</button>
+              <button class="btn ghost" id="map-center">Centre</button>
+              <button class="btn ghost" id="map-close">Close</button>
+            </div>
+          </header>
+          <div class="map-body">
+            <canvas id="map-canvas"></canvas>
+            <aside class="map-side">
+              <div class="map-legend" id="map-legend"></div>
+              <div class="map-detail" id="map-detail">
+                <div class="map-detail-title">Select a marker</div>
+                <p>Click a marker to inspect it. Mission markers can be set as your waypoint or started from here.</p>
+              </div>
+              <div class="map-regions" id="map-regions"></div>
+            </aside>
+          </div>
+          <footer class="map-foot">
+            <span>Drag to pan · Scroll to zoom · Click markers</span>
+            <span id="map-coords">0, 0</span>
+          </footer>
+        </div>
+      </div>
+
+      <!-- ====================== DIALOGUE ====================== -->
+      <div id="dialogue" class="overlay dialogue hidden">
+        <div class="dialogue-shell">
+          <div class="dialogue-portrait" id="dialogue-portrait">DC</div>
+          <div class="dialogue-main">
+            <div class="dialogue-speaker" id="dialogue-speaker">Daniel Cross</div>
+            <p class="dialogue-text" id="dialogue-text"></p>
+            <div class="dialogue-options" id="dialogue-options"></div>
+            <div class="dialogue-foot">
+              <span id="dialogue-hint">E / Space to continue</span>
+              <span id="dialogue-progress"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================== MISSION CHOICE ================== -->
+      <div id="choice-modal" class="overlay choice hidden">
+        <div class="choice-shell">
+          <div class="panel-kicker" id="choice-kicker">DECISION</div>
+          <h2 id="choice-prompt">Decision</h2>
+          <div class="choice-options" id="choice-options"></div>
+          <div class="choice-note">This decision is recorded in World Memory.</div>
+        </div>
+      </div>
+
+      <!-- ======================= LOADING ======================= -->
+      <div id="loading" class="loading">
+        <div class="loading-inner">
+          <div class="brand-eclipse"></div>
+          <h1>ECLIPSE</h1>
+          <div class="loading-sub">THE LAST HORIZON</div>
+          <div class="loading-bar"><span id="loading-fill"></span></div>
+          <div class="loading-status" id="loading-status">Establishing ORION link…</div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast hidden"></div>
+      <div id="pause-hint" class="pause-hint hidden">Click to resume control</div>
+
+      <div id="error-overlay" class="overlay error hidden">
+        <div class="error-shell">
+          <div class="panel-kicker">RENDERER UNAVAILABLE</div>
+          <h2>This build needs WebGL 2</h2>
+          <p id="error-message">
+            Your browser could not create a WebGL 2 context. Enable hardware acceleration or try a current build of
+            Chrome, Edge, Firefox or Safari.
+          </p>
+          <button class="btn" id="error-reload">Reload</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
