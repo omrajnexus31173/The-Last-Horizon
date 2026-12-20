@@ -11,6 +11,8 @@ Everything you see and hear is generated at runtime: the district, the cars, the
 textures and the soundtrack are procedural. There are no downloaded models, image files or
 audio files, and the game works offline once built.
 
+**Play it in the browser:** <https://the-last-horizon-ashen.vercel.app>
+
 > This repository is the **browser edition**. The Unreal Engine 5 PC production is a separate
 > target and is not included here. See [Scope](#scope-and-honest-limitations).
 

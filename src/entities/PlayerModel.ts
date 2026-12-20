@@ -359,7 +359,7 @@ export class PlayerModel {
     const crouch = this.crouchBlend;
 
     // Cadence: ~1.9 steps/s walking, ~3.1 at a full sprint.
-    const cadence = 6.0 + run * 4.0;
+    const cadence = 5.8 + run * 4.6;
     if (moving && onGround) this.walkPhase += dt * cadence;
     else if (!moving) this.walkPhase += dt * 1.2;
     if (swimming && moving) this.swimPhase += dt * 4.6;
@@ -402,8 +402,8 @@ export class PlayerModel {
     }
 
     // ---- Ground locomotion -------------------------------------------------
-    const amp = 0.42 + run * 0.5;
-    const kneeAmp = 0.55 + run * 0.85;
+    const amp = 0.45 + run * 0.58;
+    const kneeAmp = 0.6 + run * 0.95;
     const armAmp = 0.35 + run * 0.45;
     const p = this.walkPhase;
 
