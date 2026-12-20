@@ -50,9 +50,9 @@ export function createWorldMaterials(
   asphalt.anisotropy = aniso;
   concrete.anisotropy = aniso;
 
-  const asphaltMat = new MeshStandardMaterial({ map: asphalt, roughness: 0.92, metalness: 0.02, color: 0xbfc3c6 });
-  const sidewalkMat = new MeshStandardMaterial({ map: concrete, roughness: 0.9, metalness: 0.02, color: 0xd6d4cc });
-  const curbMat = new MeshStandardMaterial({ color: 0xb9b6ad, roughness: 0.85 });
+  const asphaltMat = new MeshStandardMaterial({ map: asphalt, roughness: 0.92, metalness: 0.02, color: 0xa8abae });
+  const sidewalkMat = new MeshStandardMaterial({ map: concrete, roughness: 0.9, metalness: 0.02, color: 0xc3c0b7 });
+  const curbMat = new MeshStandardMaterial({ color: 0xa8a59c, roughness: 0.85 });
   const paintWhite = new MeshStandardMaterial({ color: 0xe8e6dd, roughness: 0.65, metalness: 0.05 });
   const paintYellow = new MeshStandardMaterial({ color: 0xd8b056, roughness: 0.65 });
   const metalDark = new MeshStandardMaterial({ color: 0x2d3234, roughness: 0.45, metalness: 0.8 });
@@ -63,7 +63,7 @@ export function createWorldMaterials(
   const foliageDark = new MeshStandardMaterial({ color: 0x374d2f, roughness: 0.98 });
   const grass = new MeshStandardMaterial({ color: 0x556b3f, roughness: 0.98 });
   const trunk = new MeshStandardMaterial({ color: 0x4a3b2c, roughness: 0.95 });
-  const concreteWall = new MeshStandardMaterial({ map: concrete, color: 0xa8a69c, roughness: 0.92 });
+  const concreteWall = new MeshStandardMaterial({ map: concrete, color: 0x9c998f, roughness: 0.92 });
   const concreteDark = new MeshStandardMaterial({ map: concrete, color: 0x6b6c68, roughness: 0.94 });
   const gravel = new MeshStandardMaterial({ color: 0x55524c, roughness: 1 });
   const lampGlow = new MeshStandardMaterial({ color: 0xfff2d6, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: 0.4 });

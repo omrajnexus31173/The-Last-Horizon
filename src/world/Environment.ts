@@ -44,20 +44,20 @@ interface Palette {
 }
 
 const PALETTE: Palette[] = [
-  { hour: 0, top: '#05070d', horizon: '#0a0f16', sun: '#33405c', ambient: 0.16, sunIntensity: 0.06 },
-  { hour: 5.2, top: '#0e1724', horizon: '#3a3742', sun: '#6b6a86', ambient: 0.2, sunIntensity: 0.12 },
-  { hour: 6.3, top: '#233348', horizon: '#b0764f', sun: '#ff9f62', ambient: 0.36, sunIntensity: 0.65 },
-  { hour: 8, top: '#4b6c93', horizon: '#cbb59b', sun: '#ffe6c2', ambient: 0.72, sunIntensity: 1.6 },
-  { hour: 12, top: '#3a7ab8', horizon: '#a9c6dc', sun: '#fff8e8', ambient: 1.05, sunIntensity: 2.3 },
-  { hour: 16.5, top: '#42709d', horizon: '#cdb299', sun: '#ffe2bb', ambient: 0.86, sunIntensity: 1.8 },
-  { hour: 18.8, top: '#2c4362', horizon: '#c07a4b', sun: '#ff9a55', ambient: 0.45, sunIntensity: 0.8 },
-  { hour: 20.1, top: '#111c2b', horizon: '#5c3c39', sun: '#8a5a52', ambient: 0.24, sunIntensity: 0.2 },
-  { hour: 21.4, top: '#070b13', horizon: '#121a25', sun: '#374662', ambient: 0.17, sunIntensity: 0.08 },
-  { hour: 24, top: '#05070d', horizon: '#0a0f16', sun: '#33405c', ambient: 0.16, sunIntensity: 0.06 },
+  { hour: 0, top: '#04060c', horizon: '#0a0f16', sun: '#33405c', ambient: 0.14, sunIntensity: 0.05 },
+  { hour: 5.2, top: '#0d1622', horizon: '#3d3a44', sun: '#6b6a86', ambient: 0.18, sunIntensity: 0.1 },
+  { hour: 6.3, top: '#22344c', horizon: '#c08256', sun: '#ffa367', ambient: 0.3, sunIntensity: 0.9 },
+  { hour: 8, top: '#3f70a4', horizon: '#c4d3de', sun: '#ffeccd', ambient: 0.6, sunIntensity: 2.5 },
+  { hour: 12, top: '#2f74b4', horizon: '#b6cede', sun: '#fffaf0', ambient: 0.78, sunIntensity: 3.4 },
+  { hour: 16.5, top: '#3a6f9f', horizon: '#dfc4a4', sun: '#ffe0b4', ambient: 0.64, sunIntensity: 2.7 },
+  { hour: 18.8, top: '#2a4364', horizon: '#d08650', sun: '#ff9450', ambient: 0.38, sunIntensity: 1.2 },
+  { hour: 20.1, top: '#101a28', horizon: '#5f3f3b', sun: '#8a5a52', ambient: 0.2, sunIntensity: 0.22 },
+  { hour: 21.4, top: '#060a12', horizon: '#121a25', sun: '#374662', ambient: 0.15, sunIntensity: 0.07 },
+  { hour: 24, top: '#04060c', horizon: '#0a0f16', sun: '#33405c', ambient: 0.14, sunIntensity: 0.05 },
 ];
 
 const WEATHER_PRESETS: Record<WeatherType, { fog: number; clouds: number; rain: number; wind: number; dark: number }> = {
-  clear: { fog: 0.0016, clouds: 0.12, rain: 0, wind: 0.15, dark: 0 },
+  clear: { fog: 0.0011, clouds: 0.1, rain: 0, wind: 0.15, dark: 0 },
   cloudy: { fog: 0.0038, clouds: 0.75, rain: 0, wind: 0.35, dark: 0.16 },
   rain: { fog: 0.0075, clouds: 0.9, rain: 0.55, wind: 0.5, dark: 0.34 },
   'heavy-rain': { fog: 0.011, clouds: 1, rain: 1, wind: 0.8, dark: 0.46 },
@@ -139,11 +139,14 @@ export class Environment {
           void main() {
             vec3 dir = normalize(vDir);
             float h = clamp(dir.y, -0.2, 1.0);
-            float t = pow(clamp(h, 0.0, 1.0), 0.55);
+            float t = pow(clamp(h, 0.0, 1.0), 0.42);
             vec3 col = mix(horizonColor, topColor, t);
-            // Sunset band near the horizon on the sun side.
+            // Warm band hugging the horizon, then the sun halo and disc.
+            float haze = pow(1.0 - clamp(h, 0.0, 1.0), 2.5);
+            col = mix(col, horizonColor * 1.06, haze * 0.35);
             float sunAmount = max(dot(dir, normalize(sunDir)), 0.0);
-            col += sunColor * pow(sunAmount, 6.0) * 0.25 * sunPower;
+            col += sunColor * pow(sunAmount, 6.0) * 0.35 * sunPower;
+            col += sunColor * pow(sunAmount, 64.0) * 0.5 * sunPower;
             float disc = smoothstep(0.9985, 0.9995, sunAmount);
             col += sunColor * disc * 2.0 * sunPower;
             // Ground haze below the horizon.
@@ -265,12 +268,12 @@ export class Environment {
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.camera.near = 1;
     this.sun.shadow.camera.far = 260;
-    this.sun.shadow.camera.left = -110;
-    this.sun.shadow.camera.right = 110;
-    this.sun.shadow.camera.top = 110;
-    this.sun.shadow.camera.bottom = -110;
-    this.sun.shadow.bias = -0.0006;
-    this.sun.shadow.normalBias = 0.04;
+    this.sun.shadow.camera.left = -70;
+    this.sun.shadow.camera.right = 70;
+    this.sun.shadow.camera.top = 70;
+    this.sun.shadow.camera.bottom = -70;
+    this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.normalBias = 0.03;
     this.root.add(this.sun, this.sun.target);
     this.root.add(this.hemi);
     this.updateSunAndSky(0, new Vector3());
@@ -476,7 +479,7 @@ export class Environment {
     this.sun.intensity = sunI * (1 - overcast * 0.55) * (1 - this.nightFactor * 0.72) + this.flash * 2;
     this.hemi.color.copy(this.skyHorizon).lerp(new Color(0xffffff), 0.25);
     this.hemi.groundColor.setRGB(0.12, 0.12, 0.11);
-    this.hemi.intensity = ambient * 0.75 * (1 - this.weatherBlend.dark * 0.3) + 0.06;
+    this.hemi.intensity = ambient * 0.5 * (1 - this.weatherBlend.dark * 0.3) + 0.04;
 
     void dt;
   }

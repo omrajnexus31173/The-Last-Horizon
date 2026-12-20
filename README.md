@@ -16,6 +16,8 @@ audio files, and the game works offline once built.
 
 ![The Harborline forecourt at the start of a run](docs/screenshots/gameplay.jpg)
 
+![Walking the Harborline pavement](docs/screenshots/motion.jpg)
+
 ![Main menu over the city](docs/screenshots/menu.png)
 
 ---

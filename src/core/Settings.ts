@@ -127,7 +127,7 @@ export const defaultSettings = (): SettingsData => ({
     quality: 'medium',
     shadows: true,
     renderScale: 1,
-    fov: 72,
+    fov: 64,
     motionBlur: true,
     showFps: false,
   },
@@ -201,7 +201,7 @@ export function mergeSettings(base: SettingsData, incoming: Partial<SettingsData
     keybinds: { ...base.keybinds, ...(incoming.keybinds ?? {}) },
   };
   out.graphics.renderScale = clamp(Number(out.graphics.renderScale) || 1, 0.5, 1.5);
-  out.graphics.fov = clamp(Number(out.graphics.fov) || 72, 55, 100);
+  out.graphics.fov = clamp(Number(out.graphics.fov) || 64, 55, 100);
   out.audio.master = clamp(Number(out.audio.master) || 0, 0, 1);
   out.audio.music = clamp(Number(out.audio.music) || 0, 0, 1);
   out.audio.sfx = clamp(Number(out.audio.sfx) || 0, 0, 1);
